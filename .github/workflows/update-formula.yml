@@ -1,0 +1,32 @@
+name: Update Formula
+
+on:
+  repository_dispatch:
+    types: [update-formula]
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update formula
+        run: |
+          VERSION="${{ github.event.client_payload.version }}"
+          SHA256="${{ github.event.client_payload.sha256 }}"
+          URL="${{ github.event.client_payload.url }}"
+          sed -i "s|url \".*\"|url \"${URL}\"|" Formula/xcpilot.rb
+          sed -i "s|sha256 \".*\"|sha256 \"${SHA256}\"|" Formula/xcpilot.rb
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          VERSION="${{ github.event.client_payload.version }}"
+          git add Formula/xcpilot.rb
+          git diff --cached --quiet && exit 0
+          git commit -m "Update xcpilot to ${VERSION}"
+          git push
